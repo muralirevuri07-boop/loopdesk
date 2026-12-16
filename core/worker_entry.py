@@ -33,6 +33,9 @@ def main() -> None:  # pragma: no cover - exercised by running the container
             "worker",
             "--loglevel=INFO",
             "--beat",
+            "--without-gossip",
+            "--without-mingle",
+            "--without-heartbeat",
             "--schedule-filename=/tmp/celerybeat-schedule",
             f"--concurrency={os.environ.get('CELERY_CONCURRENCY', '2')}",
         ]

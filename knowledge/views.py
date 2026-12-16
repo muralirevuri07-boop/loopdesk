@@ -5,6 +5,7 @@ from rest_framework.decorators import action
 from rest_framework.response import Response
 
 from accounts.permissions import ADMIN, EVERYONE, REVIEWER, SERVICE, OrgRolePermission
+from core.enqueue import safe_enqueue
 
 from . import retrieval
 from .models import KnowledgeDoc
@@ -38,7 +39,7 @@ class KnowledgeDocViewSet(
 
     def perform_create(self, serializer):
         doc = serializer.save(org=self.request.org)
-        transaction.on_commit(lambda: embed_document.delay(doc.pk))
+        transaction.on_commit(lambda: safe_enqueue(embed_document, doc.pk))
 
     @action(detail=False, methods=["post"])
     def search(self, request):

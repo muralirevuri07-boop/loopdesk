@@ -7,6 +7,7 @@ from rest_framework.response import Response
 from accounts.permissions import ADMIN, EVERYONE, REVIEWER, SERVICE, OrgRolePermission
 from agents.models import Draft
 from agents.serializers import AgentRunSerializer, ApproveSerializer, DraftSerializer
+from core.enqueue import safe_enqueue
 
 from .models import Ticket
 from .serializers import TicketSerializer
@@ -38,7 +39,7 @@ class TicketViewSet(
 
     def perform_create(self, serializer):
         ticket = serializer.save(org=self.request.org)
-        transaction.on_commit(lambda: process_ticket.delay(ticket.pk))
+        transaction.on_commit(lambda: safe_enqueue(process_ticket, ticket.pk))
 
     @action(detail=True, methods=["get"])
     def runs(self, request, pk=None):

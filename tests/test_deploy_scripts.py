@@ -31,3 +31,29 @@ def test_shell_scripts_use_unix_line_endings_and_strict_mode():
         raw = script.read_bytes()
         assert b"\r\n" not in raw, f"{script.name} has CRLF line endings"
         assert b"set -euo pipefail" in raw
+
+
+def test_redis_url_validation_rejects_placeholders_and_accepts_real_urls():
+    """Pull the regex out of the PowerShell script and check it. (.NET and Python agree on this syntax.)"""
+    text = (DEPLOY / "gcp-setup.ps1").read_text()
+    pattern = re.search(r"\$RedisPattern = '([^']+)'", text).group(1)
+    assert "YOUR_" in text  # explicit placeholder check exists too
+    good = [
+        "redis://default:abc123XYZ@redis-12345.c1.ap-south-1-1.ec2.cloud.redislabs.com:12345",
+        "redis://default:pw@10.0.0.5:6379",
+        "rediss://default:pw@host.example.com:6380/0",
+        "redis://host.example.com:6379",
+    ]
+    bad = [
+        "redis://default:YOUR_PASSWORD@YOUR_HOST:YOUR_PORT",  # the exact mistake from the first deploy
+        "redis://default:pw@host",  # no port
+        "http://default:pw@host:6379",
+        "redis://default:pw@host:port",
+        "",
+    ]
+    assert all(re.match(pattern, u) for u in good)
+    assert not any(re.match(pattern, u) for u in bad)
+
+
+def test_setup_script_no_longer_uses_fragile_log_query():
+    assert "logging read" not in (DEPLOY / "gcp-setup.ps1").read_text()

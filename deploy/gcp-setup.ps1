@@ -50,6 +50,12 @@ function Initialize-Secret([string]$Name, [string]$Value) {
   if (-not (Test-Gcloud secrets describe $Name)) { Set-SecretValue $Name $Value }
 }
 
+# Fail fast on a placeholder / malformed Redis URL (the worker cannot start without a real one).
+$RedisPattern = '^rediss?://([^:@/\s]*:[^@\s]+@)?[^:@/\s]+:\d+(/\d+)?$'
+if ($RedisUrl -notmatch $RedisPattern -or $RedisUrl -match 'YOUR_') {
+  throw "RedisUrl is not a real Redis connection URL. Expected redis://default:PASSWORD@HOST:PORT with a numeric port. Create a free database at https://redis.io/try-free and copy its real endpoint and password."
+}
+
 Invoke-Gcloud config set project $Project
 $ProjectNumber = (& gcloud projects describe $Project --format="value(projectNumber)").Trim()
 $Sql = "loopdesk-db"
@@ -142,10 +148,10 @@ if ($Bootstrap) {
   $AdminPw = New-RandomSecret 20
   Invoke-Gcloud run jobs deploy loopdesk-bootstrap "--image=$Image" "--region=$Region" "--service-account=$RunSaEmail" "--set-cloudsql-instances=$Conn" "--set-env-vars=$EnvVars" "--set-secrets=$Secrets" --command=python "--args=manage.py,bootstrap_org,--name,Demo,--slug,demo,--admin-email,admin@loopdesk.example,--password,$AdminPw" --max-retries=0
   Invoke-Gcloud run jobs execute loopdesk-bootstrap "--region=$Region" --wait
-  Start-Sleep -Seconds 15  # let Cloud Logging catch up
-  $ApiKeyLine = & gcloud logging read "resource.type=cloud_run_job AND resource.labels.job_name=loopdesk-bootstrap AND textPayload:`"API key`"" --limit=1 --freshness=15m --format="value(textPayload)"
   Write-Host "`nAdmin login (Django admin): admin@loopdesk.example / $AdminPw" -ForegroundColor Yellow
-  Write-Host "$ApiKeyLine" -ForegroundColor Yellow
+  Write-Host "Your API key is printed once in the job log. Open this page, click the latest execution, then Logs:" -ForegroundColor Yellow
+  Write-Host "  https://console.cloud.google.com/run/jobs/details/${Region}/loopdesk-bootstrap/executions?project=$Project"
+  Write-Host "  and copy the line: API key (shown once): ld_..."
 }
 
 if ($GitHubRepo -and $FromStep -le 10) {
@@ -180,7 +186,7 @@ if ($GitHubRepo -and $FromStep -le 10) {
 
 $LoopToken = (& gcloud secrets versions access latest --secret=loop-token).Trim()
 Write-Host "`n==== DONE ====" -ForegroundColor Green
-Write-Host "Web URL: $WebUrl   (try $WebUrl/healthz)"
+Write-Host "Web URL: $WebUrl   (try $WebUrl/health)"
 Write-Host "`nGitHub -> Settings -> Secrets and variables -> Actions -> SECRETS (for the 15-minute loop):" -ForegroundColor Yellow
 Write-Host "  LOOP_URL   = $WebUrl"
 Write-Host "  LOOP_TOKEN = $LoopToken"

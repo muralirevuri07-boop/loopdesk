@@ -12,6 +12,7 @@ def healthz(request):
 urlpatterns = [
     path("admin/", admin.site.urls),
     path("healthz", healthz),
+    path("health", healthz),  # Cloud Run reserves /healthz at its front end
     path("internal/loop", loop_tick),
     path("api/", include("tickets.urls")),
     path("api/", include("knowledge.urls")),
