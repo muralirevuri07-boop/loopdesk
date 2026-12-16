@@ -1,0 +1,50 @@
+name: Deploy
+# Continuous delivery: after CI passes on main, build the image, migrate, and roll out web + worker.
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write # keyless auth to Google Cloud (Workload Identity Federation)
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: ${{ vars.GCP_PROJECT != '' && (github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success') }}
+    runs-on: ubuntu-latest
+    env:
+      PROJECT: ${{ vars.GCP_PROJECT }}
+      REGION: ${{ vars.GCP_REGION }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+      - uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_DEPLOY_SA }}
+      - uses: google-github-actions/setup-gcloud@v2
+      - name: Build image
+        run: |
+          IMAGE="${REGION}-docker.pkg.dev/${PROJECT}/loopdesk/app:${GITHUB_SHA::12}"
+          echo "IMAGE=$IMAGE" >> "$GITHUB_ENV"
+          gcloud builds submit --project "$PROJECT" --tag "$IMAGE" .
+      - name: Migrate database
+        run: |
+          gcloud run jobs update loopdesk-migrate --project "$PROJECT" --region "$REGION" --image "$IMAGE"
+          gcloud run jobs execute loopdesk-migrate --project "$PROJECT" --region "$REGION" --wait
+      - name: Roll out web and worker
+        run: |
+          gcloud run deploy loopdesk-web --project "$PROJECT" --region "$REGION" --image "$IMAGE"
+          gcloud run deploy loopdesk-worker --project "$PROJECT" --region "$REGION" --image "$IMAGE"
+      - name: Smoke test
+        run: |
+          URL="$(gcloud run services describe loopdesk-web --project "$PROJECT" --region "$REGION" --format='value(status.url)')"
+          curl -fsS --retry 5 --retry-delay 5 --retry-all-errors "$URL/healthz"

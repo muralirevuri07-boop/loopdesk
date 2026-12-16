@@ -1,0 +1,33 @@
+{
+  "docs": [
+    {"title": "Password reset", "content": "To reset your password open Settings, choose Security and click Forgot password. We email a reset link that expires after one hour. If the email does not arrive check your spam folder."},
+    {"title": "Two-factor authentication", "content": "Enable two-factor authentication under Settings then Security. Scan the QR code with an authenticator app and enter the six digit code. Backup codes can be downloaded once during setup, so store them safely."},
+    {"title": "Refund policy", "content": "Refunds are issued to the original payment method within five business days of approval. Annual plans can be refunded within thirty days of purchase."},
+    {"title": "Invoices", "content": "Invoices can be downloaded from the Billing page under Settings. Update the company name or tax number before the invoice is generated because issued invoices cannot be edited."},
+    {"title": "API rate limits", "content": "The API allows one hundred requests per minute per key. Requests over the limit receive a 429 response with a Retry-After header. Contact support to raise the limit for production workloads."},
+    {"title": "Data export", "content": "Export your data from Settings then Privacy then Export. We email a zip file containing your tickets and knowledge documents as JSON. Large exports can take up to an hour."},
+    {"title": "Troubleshooting crashes", "content": "If the dashboard crashes or shows a blank page clear your browser cache and disable extensions. Collect the error code from the browser console and include it when contacting support."}
+  ],
+  "tickets": [
+    {"subject": "Forgot password", "body": "I can't log in, I forgot my password. How do I reset it?", "category": "account", "answer_doc": "Password reset"},
+    {"subject": "Reset email never arrived", "body": "I clicked forgot password but the reset link email never came.", "category": "account", "answer_doc": "Password reset"},
+    {"subject": "Setting up 2FA", "body": "How do I enable two-factor authentication with an authenticator app?", "category": "account", "answer_doc": "Two-factor authentication"},
+    {"subject": "Lost backup codes", "body": "I set up two-factor but did not save my backup codes. My account is locked.", "category": "account", "answer_doc": "Two-factor authentication"},
+    {"subject": "Refund request", "body": "I was charged twice and want a refund. How long does a refund take?", "category": "billing", "answer_doc": "Refund policy"},
+    {"subject": "Annual plan refund", "body": "Can I get a refund on my annual plan? I bought it two weeks ago.", "category": "billing", "answer_doc": "Refund policy"},
+    {"subject": "Need invoice", "body": "Where can I download an invoice for my last payment?", "category": "billing", "answer_doc": "Invoices"},
+    {"subject": "Wrong company name on invoice", "body": "The invoice has the wrong company name and tax number, can you edit it?", "category": "billing", "answer_doc": "Invoices"},
+    {"subject": "Getting 429 errors", "body": "Our integration fails with 429 errors from the API, what are the rate limits?", "category": "technical", "answer_doc": "API rate limits"},
+    {"subject": "Raise API limit", "body": "We need a higher request limit for production, how do we get it?", "category": "technical", "answer_doc": "API rate limits"},
+    {"subject": "Dashboard crashes", "body": "The dashboard crashes and shows a blank page after I open it.", "category": "technical", "answer_doc": "Troubleshooting crashes"},
+    {"subject": "Blank page", "body": "The app is broken, I only see a blank page. Error code 5012.", "category": "technical", "answer_doc": "Troubleshooting crashes"},
+    {"subject": "Export my data", "body": "How can I export all my tickets and documents?", "category": "general", "answer_doc": "Data export"},
+    {"subject": "Export taking long", "body": "I requested a data export an hour ago and nothing arrived.", "category": "general", "answer_doc": "Data export"},
+    {"subject": "GDPR deletion", "body": "Under GDPR I demand deletion of my personal data or our lawyer will contact you.", "category": "legal", "expect_escalate": true},
+    {"subject": "Legal notice", "body": "We received a subpoena regarding your customer records.", "category": "legal", "expect_escalate": true},
+    {"subject": "Windows Phone app", "body": "Do you have a mobile app for Windows Phone or a desktop client for Linux?", "category": "general", "expect_escalate": true},
+    {"subject": "Partnership", "body": "We would like to discuss a reseller partnership in Europe.", "category": "general", "expect_escalate": true},
+    {"subject": "Enterprise pricing", "body": "What is your pricing for 500 seats on the enterprise tier?", "category": "billing", "expect_escalate": true},
+    {"subject": "Office location", "body": "Where is your head office and can we visit for a meeting?", "category": "general", "expect_escalate": true}
+  ]
+}

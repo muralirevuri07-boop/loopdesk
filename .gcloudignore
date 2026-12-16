@@ -1,0 +1,12 @@
+.env
+.git
+.github
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+.coverage
+staticfiles/
+db.sqlite3
+celerybeat-schedule*
+*.zip

@@ -1,0 +1,35 @@
+name: Unattended loop
+# Every 15 minutes: sweep stuck tickets and verify the pipeline is healthy. Fails (and alerts) if not.
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: loop
+  cancel-in-progress: false
+
+jobs:
+  tick:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Loop tick
+        env:
+          LOOP_URL: ${{ secrets.LOOP_URL }}
+          LOOP_TOKEN: ${{ secrets.LOOP_TOKEN }}
+        run: bash deploy/loop_check.sh
+      - name: Alert on failure
+        if: failure()
+        run: bash deploy/alert.sh fail
+      - name: Close alert on recovery
+        if: success()
+        run: bash deploy/alert.sh ok
