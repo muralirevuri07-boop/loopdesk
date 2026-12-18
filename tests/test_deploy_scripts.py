@@ -57,3 +57,11 @@ def test_redis_url_validation_rejects_placeholders_and_accepts_real_urls():
 
 def test_setup_script_no_longer_uses_fragile_log_query():
     assert "logging read" not in (DEPLOY / "gcp-setup.ps1").read_text()
+
+
+def test_deploy_workflow_is_self_diagnosing_and_avoids_reserved_paths():
+    text = (DEPLOY.parent / ".github" / "workflows" / "deploy.yml").read_text()
+    assert "/healthz" not in text  # Cloud Run reserves it; the smoke test must use /health
+    assert "Missing or empty GitHub Actions variables" in text  # clear error for a missing variable
+    assert "docker push" in text and "gcloud builds submit" not in text  # no Cloud Build permission maze
+    assert "git rev-parse --short=12 HEAD" in text  # tag the tested commit, not the branch tip

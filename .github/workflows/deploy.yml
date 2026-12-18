@@ -1,5 +1,6 @@
 name: Deploy
-# Continuous delivery: after CI passes on main, build the image, migrate, and roll out web + worker.
+# Continuous delivery: after CI passes on main, build the image on the runner, push it to Artifact
+# Registry, migrate, and roll out web + worker. Authentication is keyless (Workload Identity Federation).
 on:
   workflow_run:
     workflows: [CI]
@@ -9,7 +10,7 @@ on:
 
 permissions:
   contents: read
-  id-token: write # keyless auth to Google Cloud (Workload Identity Federation)
+  id-token: write
 
 concurrency:
   group: deploy
@@ -22,20 +23,41 @@ jobs:
     env:
       PROJECT: ${{ vars.GCP_PROJECT }}
       REGION: ${{ vars.GCP_REGION }}
+      WIF_PROVIDER: ${{ vars.GCP_WIF_PROVIDER }}
+      DEPLOY_SA: ${{ vars.GCP_DEPLOY_SA }}
     steps:
+      - name: Check configuration
+        run: |
+          missing=""
+          for name in PROJECT REGION WIF_PROVIDER DEPLOY_SA; do
+            [ -n "${!name}" ] || missing="$missing GCP_$name"
+          done
+          if [ -n "$missing" ]; then
+            echo "::error::Missing or empty GitHub Actions variables:$missing (Settings > Secrets and variables > Actions > Variables)"
+            exit 1
+          fi
+          echo "Deploying to project $PROJECT in region $REGION"
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.event.workflow_run.head_sha || github.sha }}
       - uses: google-github-actions/auth@v2
+        id: auth
         with:
           workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
           service_account: ${{ vars.GCP_DEPLOY_SA }}
+          token_format: access_token
       - uses: google-github-actions/setup-gcloud@v2
-      - name: Build image
+      - uses: docker/login-action@v3
+        with:
+          registry: ${{ vars.GCP_REGION }}-docker.pkg.dev
+          username: oauth2accesstoken
+          password: ${{ steps.auth.outputs.access_token }}
+      - name: Build and push image
         run: |
-          IMAGE="${REGION}-docker.pkg.dev/${PROJECT}/loopdesk/app:${GITHUB_SHA::12}"
+          IMAGE="${REGION}-docker.pkg.dev/${PROJECT}/loopdesk/app:$(git rev-parse --short=12 HEAD)"
           echo "IMAGE=$IMAGE" >> "$GITHUB_ENV"
-          gcloud builds submit --project "$PROJECT" --tag "$IMAGE" .
+          docker build -t "$IMAGE" .
+          docker push "$IMAGE"
       - name: Migrate database
         run: |
           gcloud run jobs update loopdesk-migrate --project "$PROJECT" --region "$REGION" --image "$IMAGE"
