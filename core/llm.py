@@ -8,6 +8,8 @@ import httpx
 from django.conf import settings
 from django.core.exceptions import ImproperlyConfigured
 
+from core.http import post_with_retry
+
 
 class LLMError(Exception):
     pass
@@ -43,7 +45,8 @@ class AnthropicLLM:
         self.client = client or httpx.Client(timeout=60)
 
     def complete(self, *, task: str, system: str, user: str) -> LLMResult:
-        resp = self.client.post(
+        resp = post_with_retry(
+            self.client,
             "https://api.anthropic.com/v1/messages",
             headers={"x-api-key": self.api_key, "anthropic-version": "2023-06-01"},
             json={
@@ -68,7 +71,8 @@ class GroqLLM:
         self.client = client or httpx.Client(timeout=60)
 
     def complete(self, *, task: str, system: str, user: str) -> LLMResult:
-        resp = self.client.post(
+        resp = post_with_retry(
+            self.client,
             "https://api.groq.com/openai/v1/chat/completions",
             headers={"Authorization": f"Bearer {self.api_key}"},
             json={

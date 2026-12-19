@@ -39,6 +39,7 @@ class Command(BaseCommand):
         self.stdout.write(
             f"  tokens in/out          {report['tokens']['input']}/{report['tokens']['output']}"
         )
+        self.stdout.write(f"  failed calls           {report['errors']}")
         if report["failures"]:
             self.stdout.write("\nMisses:")
             for f in report["failures"]:

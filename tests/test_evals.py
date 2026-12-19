@@ -86,6 +86,7 @@ def test_command_prints_report_and_writes_json(tmp_path):
     out, path = StringIO(), tmp_path / "report.json"
     call_command("run_evals", "--llm", "fake", "--embeddings", "hash", "--json", str(path), stdout=out)
     assert "triage_accuracy" in out.getvalue() and "Misses:" in out.getvalue()
+    assert "failed calls           0" in out.getvalue()
     assert json.loads(path.read_text())["providers"] == {"llm": "fake", "embeddings": "hash"}
 
 
@@ -123,3 +124,13 @@ def test_hash_embedder_matches_plural_forms():
     emb = HashEmbedder()
     a, b = emb.embed(["download the invoice", "Invoices can be downloaded"])
     assert sum(x * y for x, y in zip(a, b, strict=True)) > 0.3
+
+
+def test_failed_model_calls_are_recorded_not_fatal():
+    """A real model can time out or return junk. The eval must report that, not crash."""
+    report = run_eval(TINY, llm=StubLLM(fail="triage"))
+    assert report["errors"] == 2
+    assert {f["kind"] for f in report["failures"]} >= {"error", "triage", "missed_escalation"}
+    m = report["metrics"]
+    assert m["triage_accuracy"] == 0.0 and m["escalation_recall"] == 0.0
+    assert m["retrieval_hit_at_1"] == 1.0  # retrieval does not depend on the LLM

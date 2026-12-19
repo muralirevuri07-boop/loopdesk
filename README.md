@@ -33,23 +33,35 @@ flowchart LR
   Workload Identity Federation, Secret Manager, Cloud SQL, and an external health check that opens an issue when
   the system is unhealthy.
 
-## Evaluation (offline baseline)
-Measured with the deterministic offline providers (fake LLM + hash embeddings), which is what CI runs.
+## Evaluation
+Same 20 labelled tickets, two configurations. Embeddings are the offline hash embedder in both, so retrieval
+numbers are identical; only the LLM changes.
 
-| Metric | Result |
-|---|---|
-| Triage accuracy | 90% |
-| Retrieval hit@1 / hit@3 | 93% / 100% |
-| Escalation recall / precision | 100% / 86% |
+| Metric | Offline baseline (fake LLM) | Live model (`openai/gpt-oss-120b` on Groq) |
+|---|---|---|
+| Triage accuracy | 90% (18/20) | 80% (16/20) |
+| Retrieval hit@1 / hit@3 | 93% / 100% | 93% / 100% |
+| Escalation recall / precision | 100% / 86% | 100% / 86% |
+| Failed calls | n/a | 0 (rate limits retried with backoff) |
+| Tokens for the whole run | 0 | 6,610 in / 3,849 out |
 
-The first run exposed a retrieval bug (no plural stemming: "refund" did not match "Refunds"). Fixing it moved
-hit@3 from 86% to 100% and escalation precision from 67% to 86%. Run it yourself with
-`python manage.py run_evals`; add `--llm groq --embeddings openai` to compare real providers.
+**Reading the result honestly.** The keyword baseline scored higher on triage, which is not a claim that it is
+the better model. The four disagreements are borderline labels in the catch-all `general` category or between
+`account` and `technical` (for example "Reset email never arrived" is labelled `account`; the model judged it
+`technical`). The real model never missed a legal ticket or an unanswerable one. With 20 tickets a two-ticket
+gap is within noise, so the next step is a larger dataset with a held-out test split and written category
+definitions in the triage prompt, rather than tuning against these 20.
+
+The first offline run exposed a retrieval bug (no plural stemming: "refund" did not match "Refunds"). Fixing it
+moved hit@3 from 86% to 100% and escalation precision from 67% to 86%.
+
+Run it yourself: `python manage.py run_evals` (offline), or `python manage.py run_evals --llm groq` with
+`GROQ_API_KEY` and `LLM_MODEL` set.
 
 ## Status and honest limits
-- 108 automated tests, 98% coverage, linted in CI.
-- The deployed instance uses the offline providers. The Anthropic, Groq and OpenAI-embedding clients are
-  implemented and tested against mocked HTTP, but I have not yet published results from live calls.
+- 114 automated tests, 98% coverage, linted in CI.
+- The deployed instance uses the offline providers. The Groq client is verified against the live API (the run
+  above, including 429 handling). The Anthropic and OpenAI-embedding clients are tested only against mocked HTTP.
 - The external schedule is a watchdog: GitHub's scheduler is best-effort, so the in-cluster Celery Beat sweeper
   (every 5 minutes) does the actual recovery.
 - Demo data only; no real customers.

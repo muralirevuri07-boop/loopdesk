@@ -45,11 +45,18 @@ def run_eval(dataset: dict | None = None, llm=None) -> dict:
         failures, triage_ok = [], 0
         hit1 = hit3 = answerable = 0
         esc_expected = esc_expected_caught = esc_predicted = esc_predicted_right = 0
-        in_tokens = out_tokens = 0
+        in_tokens = out_tokens = errors = 0
 
         for t in dataset["tickets"]:
             ticket = {"subject": t["subject"], "body": t["body"], "requester_email": "eval@example.com"}
-            result = graph.invoke({"ticket": ticket, "org_id": org.pk, "steps": []})
+            try:
+                result = graph.invoke({"ticket": ticket, "org_id": org.pk, "steps": []})
+            except Exception as exc:  # a real model can time out or return junk: record it, keep going
+                errors += 1
+                failures.append(
+                    {"ticket": t["subject"], "kind": "error", "expected": "a result", "got": repr(exc)[:200]}
+                )
+                result = {"category": "(error)", "decision": "(error)", "reason": None, "steps": []}
             in_tokens += sum(s["input_tokens"] for s in result["steps"])
             out_tokens += sum(s["output_tokens"] for s in result["steps"])
 
@@ -121,6 +128,7 @@ def run_eval(dataset: dict | None = None, llm=None) -> dict:
                 "escalation_precision": _ratio(esc_predicted_right, esc_predicted),
             },
             "tokens": {"input": in_tokens, "output": out_tokens},
+            "errors": errors,
             "failures": failures,
         }
     finally:

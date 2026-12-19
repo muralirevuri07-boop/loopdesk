@@ -71,7 +71,8 @@ def test_groq_request_and_parsing():
     assert (res.text, res.input_tokens, res.output_tokens) == ("hi", 3, 4)
 
 
-def test_http_errors_propagate_for_retry():
+def test_http_errors_propagate_after_retries(monkeypatch):
+    monkeypatch.setattr("core.http.time.sleep", lambda s: None)
     llm = GroqLLM("k", client=httpx.Client(transport=httpx.MockTransport(lambda r: httpx.Response(429))))
     with pytest.raises(httpx.HTTPStatusError):
         llm.complete(task="t", system="s", user="u")

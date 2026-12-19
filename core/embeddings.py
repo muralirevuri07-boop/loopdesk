@@ -8,6 +8,8 @@ import httpx
 from django.conf import settings
 from django.core.exceptions import ImproperlyConfigured
 
+from core.http import post_with_retry
+
 DIM = 256
 _TOKEN = re.compile(r"[a-z0-9]+")
 _STOPWORDS = frozenset(
@@ -57,7 +59,8 @@ class OpenAIEmbedder:
         self.client = client or httpx.Client(timeout=30)
 
     def embed(self, texts: list[str]) -> list[list[float]]:
-        resp = self.client.post(
+        resp = post_with_retry(
+            self.client,
             f"{self.base_url}/embeddings",
             headers={"Authorization": f"Bearer {self.api_key}"},
             json={"model": self.model, "input": texts, "dimensions": DIM},
