@@ -1,6 +1,58 @@
 # LoopDesk
 
-Multi-tenant AI ticket-resolution platform (Django + DRF + Celery + Postgres/pgvector + GCP).
+**A multi-tenant AI support platform.** Agents triage each ticket, retrieve answers from that customer's own
+knowledge base, draft a reply, then either auto-resolve it or queue it for human approval. Built to be run
+unattended: it recovers its own stuck work and reports when it cannot.
+
+**Live API:** https://loopdesk-web-d7p733rhza-el.a.run.app/health (Cloud Run, scales to zero, so the first request can take a few seconds)
+
+```mermaid
+flowchart LR
+  C["Client (API key)"] --> W["Django + DRF<br/>Cloud Run"]
+  W -->|enqueue| R[("Redis")]
+  W <--> P[("Cloud SQL Postgres<br/>+ pgvector")]
+  R --> K["Celery worker + Beat<br/>Cloud Run (always on)"]
+  K --> G["LangGraph agents<br/>triage > retrieve > draft > decide"]
+  G <--> P
+  K -. "sweeps stuck work every 5 min" .-> P
+  GH["GitHub Actions<br/>CI, CD, health check + alerts"] --> W
+```
+
+## What it demonstrates
+- **Django / DRF multi-tenancy:** every query is scoped to the caller's organisation; roles (admin, reviewer,
+  viewer) plus per-tenant API keys that are stored only as SHA-256 hashes.
+- **Background processing that survives failure:** Celery + Beat on Redis. Processing is claim-based and idempotent,
+  a sweeper recovers tickets and documents that fell through, and a broker outage returns 201 instead of 500.
+  I reproduced that outage against a real stack and tested the recovery.
+- **RAG inside Postgres:** pgvector with an HNSW cosine index, chunking and per-tenant retrieval.
+- **Agents with guardrails:** a LangGraph pipeline. Legal tickets and tickets with no relevant knowledge always go
+  to a human; only high-confidence, non-high-priority replies auto-resolve; everything else waits for approval.
+  Each run stores a per-step trace (timings, token counts).
+- **Evaluation as a CI gate:** 20 labelled tickets; the build fails if agent quality regresses.
+- **Delivery:** GitHub Actions CI (lint, tests on Postgres, eval gate, Docker build), keyless CD to Cloud Run through
+  Workload Identity Federation, Secret Manager, Cloud SQL, and an external health check that opens an issue when
+  the system is unhealthy.
+
+## Evaluation (offline baseline)
+Measured with the deterministic offline providers (fake LLM + hash embeddings), which is what CI runs.
+
+| Metric | Result |
+|---|---|
+| Triage accuracy | 90% |
+| Retrieval hit@1 / hit@3 | 93% / 100% |
+| Escalation recall / precision | 100% / 86% |
+
+The first run exposed a retrieval bug (no plural stemming: "refund" did not match "Refunds"). Fixing it moved
+hit@3 from 86% to 100% and escalation precision from 67% to 86%. Run it yourself with
+`python manage.py run_evals`; add `--llm groq --embeddings openai` to compare real providers.
+
+## Status and honest limits
+- 108 automated tests, 98% coverage, linted in CI.
+- The deployed instance uses the offline providers. The Anthropic, Groq and OpenAI-embedding clients are
+  implemented and tested against mocked HTTP, but I have not yet published results from live calls.
+- The external schedule is a watchdog: GitHub's scheduler is best-effort, so the in-cluster Celery Beat sweeper
+  (every 5 minutes) does the actual recovery.
+- Demo data only; no real customers.
 
 ## Run locally
 ```bash
