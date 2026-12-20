@@ -11,6 +11,11 @@ class Command(BaseCommand):
         parser.add_argument("--slug", required=True)
         parser.add_argument("--admin-email", required=True)
         parser.add_argument("--password", required=True)
+        parser.add_argument(
+            "--superuser",
+            action="store_true",
+            help="also make the user a Django admin (staff + superuser) and reset their password",
+        )
 
     def handle(self, *args, **opts):
         org, _ = Organization.objects.get_or_create(slug=opts["slug"], defaults={"name": opts["name"]})
@@ -18,6 +23,10 @@ class Command(BaseCommand):
             email=opts["admin_email"], defaults={"username": opts["admin_email"]}
         )
         if created:
+            user.set_password(opts["password"])
+            user.save()
+        if opts["superuser"]:
+            user.is_staff = user.is_superuser = True
             user.set_password(opts["password"])
             user.save()
         Membership.objects.get_or_create(user=user, org=org, defaults={"role": Membership.Role.ADMIN})

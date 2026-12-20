@@ -80,3 +80,18 @@ def test_bootstrap_org_creates_admin_and_key():
 
 def test_healthz(client):
     assert client.get("/healthz").json() == {"status": "ok"}
+
+
+def test_bootstrap_superuser_flag_grants_admin_access_and_resets_password():
+    args = dict(name="Acme", slug="acme", admin_email="boss@acme.com")
+    call_command("bootstrap_org", password="first-pass-123", stdout=StringIO(), **args)
+    user = Membership.objects.get(org__slug="acme").user
+    assert not user.is_staff and not user.is_superuser  # default: API-only user
+    call_command("bootstrap_org", password="second-pass-456", superuser=True, stdout=StringIO(), **args)
+    user.refresh_from_db()
+    assert user.is_staff and user.is_superuser and user.check_password("second-pass-456")
+
+
+def test_root_describes_the_service(client):
+    body = client.get("/").json()
+    assert body["name"] == "LoopDesk" and body["health"] == "/health"

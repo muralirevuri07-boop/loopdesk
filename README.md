@@ -4,7 +4,7 @@
 knowledge base, draft a reply, then either auto-resolve it or queue it for human approval. Built to be run
 unattended: it recovers its own stuck work and reports when it cannot.
 
-**Live API:** https://loopdesk-web-d7p733rhza-el.a.run.app/health (Cloud Run, scales to zero, so the first request can take a few seconds)
+**Live API:** https://loopdesk-web-d7p733rhza-el.a.run.app (service info at `/`, health at `/health`; the API itself needs a key, and `/admin/` shows tickets, drafts and agent traces to staff users) (Cloud Run, scales to zero, so the first request can take a few seconds)
 
 ```mermaid
 flowchart LR
