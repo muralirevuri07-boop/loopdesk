@@ -1,0 +1,18 @@
+{% load static %}<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}LoopDesk{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'dashboard/app.css' %}">
+</head>
+<body>
+<div class="plain"><div>
+  <div class="brand" style="justify-content:center">
+    <svg viewBox="0 0 32 32" fill="none" stroke="#3b5bdb" stroke-width="3" stroke-linecap="round"><path d="M9 20a6 6 0 1 1 0-8c3 3 5 8 9 8a6 6 0 1 0 0-8c-4 0-6 5-9 8z"/></svg>
+    <span>LoopDesk</span>
+  </div>
+  <div class="card">{% block card %}{% endblock %}</div>
+</div></div>
+</body>
+</html>

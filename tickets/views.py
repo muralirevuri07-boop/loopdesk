@@ -1,11 +1,10 @@
 from django.db import transaction
-from django.utils import timezone
 from rest_framework import mixins, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.response import Response
 
 from accounts.permissions import ADMIN, EVERYONE, REVIEWER, SERVICE, OrgRolePermission
-from agents.models import Draft
+from agents.review import ReviewError, review
 from agents.serializers import AgentRunSerializer, ApproveSerializer, DraftSerializer
 from core.enqueue import safe_enqueue
 
@@ -49,34 +48,19 @@ class TicketViewSet(
     def drafts(self, request, pk=None):
         return Response(DraftSerializer(self.get_object().drafts.all(), many=True).data)
 
-    def _review(self, request, new_draft_status, new_ticket_status, edited_body=None):
-        with transaction.atomic():
-            ticket = Ticket.objects.select_for_update().get(pk=self.get_object().pk)
-            draft = ticket.drafts.filter(status=Draft.Status.PENDING).first()
-            if ticket.status != Ticket.Status.AWAITING_APPROVAL or draft is None:
-                return Response(
-                    {"detail": "Ticket is not awaiting approval."}, status=status.HTTP_409_CONFLICT
-                )
-            if edited_body:
-                draft.body = edited_body
-            draft.status, draft.reviewed_by, draft.reviewed_at = (
-                new_draft_status,
-                request.user,
-                timezone.now(),
-            )
-            draft.save()
-            ticket.status = new_ticket_status
-            ticket.save(update_fields=["status", "updated_at"])
+    def _review(self, request, *, approve, edited_body=None):
+        try:
+            draft = review(self.get_object(), request.user, approve=approve, edited_body=edited_body)
+        except ReviewError as exc:
+            return Response({"detail": str(exc)}, status=status.HTTP_409_CONFLICT)
         return Response(DraftSerializer(draft).data)
 
     @action(detail=True, methods=["post"])
     def approve(self, request, pk=None):
         body = ApproveSerializer(data=request.data)
         body.is_valid(raise_exception=True)
-        return self._review(
-            request, Draft.Status.APPROVED, Ticket.Status.RESOLVED, body.validated_data.get("reply")
-        )
+        return self._review(request, approve=True, edited_body=body.validated_data.get("reply"))
 
     @action(detail=True, methods=["post"])
     def reject(self, request, pk=None):
-        return self._review(request, Draft.Status.REJECTED, Ticket.Status.ESCALATED)
+        return self._review(request, approve=False)

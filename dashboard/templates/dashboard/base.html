@@ -1,0 +1,43 @@
+{% load static %}<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Dashboard{% endblock %} - LoopDesk</title>
+  <link rel="stylesheet" href="{% static 'dashboard/app.css' %}">
+</head>
+<body>
+<div class="shell">
+  <aside class="sidebar">
+    <a class="brand" href="{% url 'dashboard:overview' %}">
+      <svg viewBox="0 0 32 32" fill="none" stroke="#7c93ff" stroke-width="3" stroke-linecap="round"><path d="M9 20a6 6 0 1 1 0-8c3 3 5 8 9 8a6 6 0 1 0 0-8c-4 0-6 5-9 8z"/></svg>
+      <span>LoopDesk</span>
+    </a>
+    <nav class="nav">
+      <a href="{% url 'dashboard:overview' %}" class="{% if nav == 'overview' %}active{% endif %}">Overview</a>
+      <a href="{% url 'dashboard:queue' %}" class="{% if nav == 'queue' %}active{% endif %}">Approval queue{% if pending_count %}<span class="pill">{{ pending_count }}</span>{% endif %}</a>
+      <a href="{% url 'dashboard:tickets' %}" class="{% if nav == 'tickets' %}active{% endif %}">Tickets</a>
+      <a href="{% url 'dashboard:knowledge' %}" class="{% if nav == 'knowledge' %}active{% endif %}">Knowledge base</a>
+      {% if role == 'admin' %}<a href="{% url 'dashboard:keys' %}" class="{% if nav == 'keys' %}active{% endif %}">API keys</a>{% endif %}
+    </nav>
+    <div class="side-foot">
+      {% if memberships|length > 1 %}
+      <form method="post" action="{% url 'dashboard:switch_org' %}">{% csrf_token %}
+        <label for="org-select">Organisation</label>
+        <select id="org-select" name="slug" onchange="this.form.submit()">
+          {% for m in memberships %}<option value="{{ m.org.slug }}"{% if m.org_id == current_org.id %} selected{% endif %}>{{ m.org.name }}</option>{% endfor %}
+        </select>
+        <noscript><button class="btn btn-sm">Switch</button></noscript>
+      </form>
+      {% else %}<div class="org-name">{{ current_org.name }}</div>{% endif %}
+      <div>{{ request.user.email|default:request.user.username }}<span class="role">{{ role }}</span></div>
+      <form method="post" action="{% url 'dashboard:logout' %}">{% csrf_token %}<button class="linklike">Sign out</button></form>
+    </div>
+  </aside>
+  <main class="content">
+    {% if messages %}<div class="flashes">{% for m in messages %}<div class="flash {{ m.tags }}">{{ m.message }}</div>{% endfor %}</div>{% endif %}
+    {% block content %}{% endblock %}
+  </main>
+</div>
+</body>
+</html>

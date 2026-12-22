@@ -1,0 +1,15 @@
+{% extends "dashboard/plain.html" %}
+{% block title %}Sign in - LoopDesk{% endblock %}
+{% block card %}
+<h1>Sign in</h1>
+<p class="muted">Use your email address and password.</p>
+<form method="post">{% csrf_token %}
+  {% if form.errors %}<div class="errbox">That email or password is not right. Please try again.</div>{% endif %}
+  <label for="id_username">Email</label>
+  <input type="text" name="username" id="id_username" autofocus required autocomplete="username">
+  <label for="id_password">Password</label>
+  <input type="password" name="password" id="id_password" required autocomplete="current-password">
+  <input type="hidden" name="next" value="{{ next }}">
+  <div class="btn-row"><button class="btn btn-primary" style="width:100%">Sign in</button></div>
+</form>
+{% endblock %}

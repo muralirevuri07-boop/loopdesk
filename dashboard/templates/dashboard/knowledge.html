@@ -1,0 +1,46 @@
+{% extends "dashboard/base.html" %}
+{% block title %}Knowledge base{% endblock %}
+{% block content %}
+<header class="page-head"><div><h1>Knowledge base</h1>
+  <p class="muted">The documents the agents may use. Replies are written only from these.</p></div></header>
+
+<div class="grid-2">
+  <section class="card">
+    <h2>Test retrieval</h2>
+    <p class="meta">Type a customer question to see which passages the agents would find, and how well each matches.</p>
+    <form method="get"><input type="text" name="q" value="{{ q }}" placeholder="e.g. How do I reset my password?"><div class="btn-row"><button class="btn">Search</button></div></form>
+    {% if results is not None %}
+      <ul class="sources" style="margin-top:12px">
+        {% for r in results %}<li style="grid-template-columns:1fr 120px 44px"><span><b>{{ r.title }}</b><br><span class="muted">{{ r.text|truncatechars:110 }}</span></span><div class="meter"><span style="width: {{ r.pct }}%"></span></div><span class="muted">{{ r.score }}</span></li>
+        {% empty %}<li class="empty" style="display:block">No documents are searchable yet.</li>{% endfor %}
+      </ul>
+      <p class="meta">Scores under 0.15 are ignored by the agents.</p>
+    {% endif %}
+  </section>
+  {% if role != 'viewer' %}
+  <section class="card">
+    <h2>Add a document</h2>
+    <form method="post" action="{% url 'dashboard:knowledge_add' %}">{% csrf_token %}
+      <label for="id_title">Title</label>{{ form.title }}
+      <label for="id_content">Content</label>{{ form.content }}
+      <div class="btn-row"><button class="btn btn-primary">Add document</button></div>
+    </form>
+  </section>
+  {% endif %}
+</div>
+
+<section class="card">
+  <h2>Documents</h2>
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>Title</th><th>Status</th><th>Chunks</th><th>Added</th>{% if role == 'admin' %}<th></th>{% endif %}</tr></thead>
+    <tbody>
+    {% for d in docs %}
+      <tr><td><b>{{ d.title }}</b><br><span class="muted">{{ d.content|truncatechars:100 }}</span></td>
+        <td><span class="badge {% if d.status == 'ready' %}badge-resolved{% elif d.status == 'failed' %}badge-escalated{% else %}badge-awaiting_approval{% endif %}">{{ d.get_status_display }}</span></td>
+        <td>{{ d.chunk_count }}</td><td class="meta">{{ d.created_at|timesince }} ago</td>
+        {% if role == 'admin' %}<td><form method="post" action="{% url 'dashboard:knowledge_delete' d.pk %}" onsubmit="return confirm('Delete this document?')">{% csrf_token %}<button class="btn btn-ghost btn-sm">Delete</button></form></td>{% endif %}</tr>
+    {% empty %}<tr><td colspan="5" class="empty">No documents yet. Add one to get started.</td></tr>{% endfor %}
+    </tbody>
+  </table></div>
+</section>
+{% endblock %}

@@ -19,6 +19,10 @@ flowchart LR
 ```
 
 ## What it demonstrates
+- **A complete operator dashboard** (`/app/`, server-rendered, no separate frontend build): sign-in by email, live metrics
+  (auto-resolve rate, queue health, token use), an approval queue with edit-before-send, ticket pages that show the
+  reply, its source documents and the agents' step-by-step trace, a knowledge base with a retrieval test box, and
+  API-key management. Roles are enforced on the server and every page is scoped to the signed-in organisation.
 - **Django / DRF multi-tenancy:** every query is scoped to the caller's organisation; roles (admin, reviewer,
   viewer) plus per-tenant API keys that are stored only as SHA-256 hashes.
 - **Background processing that survives failure:** Celery + Beat on Redis. Processing is claim-based and idempotent,
@@ -59,11 +63,13 @@ Run it yourself: `python manage.py run_evals` (offline), or `python manage.py ru
 `GROQ_API_KEY` and `LLM_MODEL` set.
 
 ## Status and honest limits
-- 114 automated tests, 98% coverage, linted in CI.
+- 146 automated tests, 98% coverage, linted in CI.
 - The deployed instance uses the offline providers. The Groq client is verified against the live API (the run
   above, including 429 handling). The Anthropic and OpenAI-embedding clients are tested only against mocked HTTP.
 - The external schedule is a watchdog: GitHub's scheduler is best-effort, so the in-cluster Celery Beat sweeper
   (every 5 minutes) does the actual recovery.
+- The dashboard has no login throttling or two-factor sign-in yet, and it is a read-and-review tool: customers still
+  reach the platform through the API.
 - Demo data only; no real customers.
 
 ## Run locally

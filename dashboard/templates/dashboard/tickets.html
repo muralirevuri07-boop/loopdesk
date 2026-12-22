@@ -1,0 +1,22 @@
+{% extends "dashboard/base.html" %}
+{% block title %}Tickets{% endblock %}
+{% block content %}
+<header class="page-head"><div><h1>Tickets</h1></div>
+  {% if role != 'viewer' %}<a class="btn btn-primary" href="{% url 'dashboard:ticket_new' %}">New ticket</a>{% endif %}</header>
+<div class="filters">
+  <a href="{% url 'dashboard:tickets' %}{% if q %}?q={{ q }}{% endif %}" class="{% if not status %}on{% endif %}">All</a>
+  {% for value, label in statuses %}<a href="?status={{ value }}{% if q %}&q={{ q }}{% endif %}" class="{% if status == value %}on{% endif %}">{{ label }}</a>{% endfor %}
+  <form class="search" method="get">{% if status %}<input type="hidden" name="status" value="{{ status }}">{% endif %}
+    <input type="text" name="q" value="{{ q }}" placeholder="Search subject, text or sender"><button class="btn">Search</button></form>
+</div>
+<section class="card">
+  {% include "dashboard/_ticket_table.html" with tickets=page %}
+  {% if page.paginator.num_pages > 1 %}
+  <div class="pager">
+    {% if page.has_previous %}<a href="?page={{ page.previous_page_number }}{% if keep %}&{{ keep }}{% endif %}">&larr; Newer</a>{% endif %}
+    <span class="muted">Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
+    {% if page.has_next %}<a href="?page={{ page.next_page_number }}{% if keep %}&{{ keep }}{% endif %}">Older &rarr;</a>{% endif %}
+  </div>
+  {% endif %}
+</section>
+{% endblock %}

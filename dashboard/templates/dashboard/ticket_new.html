@@ -1,0 +1,14 @@
+{% extends "dashboard/base.html" %}
+{% block title %}New ticket{% endblock %}
+{% block content %}
+<a class="back" href="{% url 'dashboard:tickets' %}">&larr; All tickets</a>
+<header class="page-head"><div><h1>New ticket</h1><p class="muted">Customers normally send tickets through the API. Use this form to try the agents out.</p></div></header>
+<section class="card" style="max-width:720px">
+<form method="post">{% csrf_token %}
+  <label for="id_subject">Subject</label>{{ form.subject }}{{ form.subject.errors }}
+  <label for="id_body">Message</label>{{ form.body }}{{ form.body.errors }}
+  <label for="id_requester_email">Customer email</label>{{ form.requester_email }}{{ form.requester_email.errors }}
+  <div class="btn-row"><button class="btn btn-primary">Create ticket</button></div>
+</form>
+</section>
+{% endblock %}

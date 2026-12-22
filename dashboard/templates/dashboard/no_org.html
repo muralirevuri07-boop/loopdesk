@@ -1,0 +1,6 @@
+{% extends "dashboard/plain.html" %}
+{% block card %}
+<h1>No organisation yet</h1>
+<p class="muted">Your account is not a member of any organisation, so there is nothing to show. Ask an administrator to add you.</p>
+<form method="post" action="{% url 'dashboard:logout' %}">{% csrf_token %}<button class="btn">Sign out</button></form>
+{% endblock %}

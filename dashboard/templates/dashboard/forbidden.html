@@ -1,0 +1,6 @@
+{% extends "dashboard/plain.html" %}
+{% block card %}
+<h1>Not allowed</h1>
+<p class="muted">This page needs the <b>{{ needed }}</b> role. Your role is <b>{{ role }}</b>.</p>
+<a class="btn" href="{% url 'dashboard:overview' %}">Back to the overview</a>
+{% endblock %}

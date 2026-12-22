@@ -1,0 +1,29 @@
+{% extends "dashboard/base.html" %}
+{% block title %}Approval queue{% endblock %}
+{% block content %}
+<header class="page-head"><div><h1>Approval queue</h1>
+  <p class="muted">Replies the agents were not confident enough to send on their own.</p></div></header>
+{% for d in pending %}
+<section class="card qcard">
+  <div>
+    <h2 style="margin-bottom:4px"><a href="{% url 'dashboard:ticket' d.ticket.pk %}">{{ d.ticket.subject }}</a></h2>
+    <div class="chips">
+      {% if d.ticket.category %}<span class="chip">{{ d.ticket.category }}</span>{% endif %}
+      <span class="chip chip-{{ d.ticket.priority }}">{{ d.ticket.priority }} priority</span>
+      <span class="chip"><i>confidence</i>{% widthratio d.confidence 1 100 %}%</span>
+      <span class="meta">waiting {{ d.created_at|timesince }}</span>
+    </div>
+    <p class="reply-box">{{ d.body|truncatechars:320 }}</p>
+  </div>
+  <div class="btn-row" style="flex-direction:column;margin:0">
+    <a class="btn" href="{% url 'dashboard:ticket' d.ticket.pk %}">Review</a>
+    {% if role != 'viewer' %}
+    <form method="post" action="{% url 'dashboard:ticket_approve' d.ticket.pk %}">{% csrf_token %}<input type="hidden" name="next" value="/app/queue/"><button class="btn btn-primary" style="width:100%">Approve</button></form>
+    <form method="post" action="{% url 'dashboard:ticket_reject' d.ticket.pk %}">{% csrf_token %}<input type="hidden" name="next" value="/app/queue/"><button class="btn btn-danger-ghost" style="width:100%">Reject</button></form>
+    {% endif %}
+  </div>
+</section>
+{% empty %}
+<section class="card"><p class="empty">Nothing is waiting for review. New low-confidence replies will appear here.</p></section>
+{% endfor %}
+{% endblock %}

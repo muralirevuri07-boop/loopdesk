@@ -1,0 +1,36 @@
+{% extends "dashboard/base.html" %}
+{% block title %}API keys{% endblock %}
+{% block content %}
+<header class="page-head"><div><h1>API keys</h1>
+  <p class="muted">Keys let your systems send tickets and documents to {{ current_org.name }}. Only a hash is stored, so a key is shown once.</p></div></header>
+{% if new_key %}
+<section class="card" style="border-color:#b6e2c0;background:#f3fbf5">
+  <h2>New key created: copy it now</h2>
+  <div class="secret">{{ new_key }}</div>
+  <p class="meta">Send it as the header <code>Authorization: Api-Key ...</code>. You will not be able to see it again.</p>
+</section>
+{% endif %}
+<div class="grid-2">
+  <section class="card">
+    <h2>Create a key</h2>
+    <form method="post">{% csrf_token %}
+      <label for="id_name">Name</label>{{ form.name }}
+      <div class="btn-row"><button class="btn btn-primary">Create key</button></div>
+    </form>
+  </section>
+</div>
+<section class="card">
+  <h2>Keys</h2>
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>Name</th><th>Prefix</th><th>Created</th><th>Last used</th><th>Status</th><th></th></tr></thead>
+    <tbody>
+    {% for k in keys %}
+      <tr><td>{{ k.name }}</td><td><code>ld_{{ k.prefix }}_...</code></td><td class="meta">{{ k.created_at|date:"j M Y" }}</td>
+        <td class="meta">{% if k.last_used_at %}{{ k.last_used_at|timesince }} ago{% else %}never{% endif %}</td>
+        <td>{% if k.revoked_at %}<span class="badge badge-escalated">Revoked</span>{% else %}<span class="badge badge-resolved">Active</span>{% endif %}</td>
+        <td>{% if not k.revoked_at %}<form method="post" action="{% url 'dashboard:key_revoke' k.pk %}" onsubmit="return confirm('Revoke this key? Systems using it will stop working.')">{% csrf_token %}<button class="btn btn-ghost btn-sm">Revoke</button></form>{% endif %}</td></tr>
+    {% empty %}<tr><td colspan="6" class="empty">No keys yet.</td></tr>{% endfor %}
+    </tbody>
+  </table></div>
+</section>
+{% endblock %}

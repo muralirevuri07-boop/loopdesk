@@ -1,0 +1,77 @@
+{% extends "dashboard/base.html" %}
+{% block title %}Ticket #{{ ticket.pk }}{% endblock %}
+{% block content %}
+<a class="back" href="{% url 'dashboard:tickets' %}">&larr; All tickets</a>
+<header class="page-head">
+  <div>
+    <h1>{{ ticket.subject }}</h1>
+    <div class="chips">
+      <span class="badge badge-{{ ticket.status }}">{{ ticket.get_status_display }}</span>
+      {% if ticket.category %}<span class="chip"><i>category</i>{{ ticket.category }}</span>{% endif %}
+      <span class="chip chip-{{ ticket.priority }}">{{ ticket.priority }} priority</span>
+      <span class="chip">#{{ ticket.pk }}</span>
+    </div>
+  </div>
+  {% if role == 'admin' %}
+  <form method="post" action="{% url 'dashboard:ticket_delete' ticket.pk %}" onsubmit="return confirm('Delete this ticket permanently?')">{% csrf_token %}<button class="btn btn-ghost btn-sm">Delete ticket</button></form>
+  {% endif %}
+</header>
+
+<div class="grid-2 wide-left">
+  <section class="card">
+    <h2>Customer message</h2>
+    <p class="meta">From {{ ticket.requester_email }} &middot; received {{ ticket.created_at|date:"j M Y, H:i" }} UTC</p>
+    <div class="prose">{{ ticket.body|linebreaksbr }}</div>
+  </section>
+
+  <section class="card">
+    <h2>Suggested reply</h2>
+    {% if draft %}
+      <div class="meter-row"><span>Confidence</span><div class="meter"><span style="width: {{ draft_pct }}%"></span></div><b>{{ draft_pct }}%</b></div>
+      <p class="meta">Status: <span class="badge badge-draft-{{ draft.status }}">{{ draft.get_status_display }}</span>
+        {% if draft.reviewed_at %}&middot; reviewed {{ draft.reviewed_at|timesince }} ago{% endif %}</p>
+      {% if can_review %}
+        <form method="post" action="{% url 'dashboard:ticket_approve' ticket.pk %}">{% csrf_token %}
+          <label for="reply">Edit before approving (optional)</label>
+          <textarea id="reply" name="reply" rows="9">{{ draft.body }}</textarea>
+          <div class="btn-row">
+            <button class="btn btn-primary">Approve and resolve</button>
+            <button class="btn btn-danger-ghost" type="submit" form="reject-form">Reject</button>
+          </div>
+        </form>
+        <form id="reject-form" method="post" action="{% url 'dashboard:ticket_reject' ticket.pk %}">{% csrf_token %}</form>
+      {% else %}
+        <div class="reply-box">{{ draft.body|linebreaksbr }}</div>
+      {% endif %}
+      {% if sources %}
+        <p class="meta" style="margin-top:14px">Written from these knowledge documents:</p>
+        <ul class="sources">
+          {% for s in sources %}<li><span>{{ s.title }}</span><div class="meter"><span style="width: {{ s.pct }}%"></span></div><span class="muted">{{ s.score }}</span></li>{% endfor %}
+        </ul>
+      {% endif %}
+    {% else %}
+      <p class="empty">No reply was drafted{% if ticket.status == 'escalated' %}: the agents escalated this ticket for a person to handle{% elif ticket.status == 'new' or ticket.status == 'processing' %}: it has not finished processing yet{% endif %}.</p>
+    {% endif %}
+  </section>
+</div>
+
+<section class="card">
+  <h2>How the agents handled it
+    {% if runs|length > 1 %}<span class="meta">{{ runs|length }} runs; showing the latest</span>{% endif %}</h2>
+  {% if latest_run %}
+    {% if latest_run.error %}<div class="errbox">Run failed: {{ latest_run.error }}</div>{% endif %}
+    <p class="meta">Started {{ latest_run.started_at|date:"j M Y, H:i:s" }} UTC &middot; {{ latest_run.input_tokens }} tokens in, {{ latest_run.output_tokens }} out</p>
+    <ol class="timeline">
+      {% for s in steps %}
+      <li class="step"><span class="dot"></span><div>
+        <div class="step-head"><b>{{ s.label }}</b><span class="muted">{{ s.duration_ms }} ms</span>
+          {% if s.tokens_in or s.tokens_out %}<span class="chip">{{ s.tokens_in }} in / {{ s.tokens_out }} out tokens</span>{% endif %}</div>
+        <div class="kv">{% for k, v in s.summary %}<span class="chip"><i>{{ k }}</i>{{ v }}</span>{% endfor %}</div>
+      </div></li>
+      {% endfor %}
+    </ol>
+  {% else %}
+    <p class="empty">This ticket has not been processed yet.</p>
+  {% endif %}
+</section>
+{% endblock %}
