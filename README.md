@@ -37,6 +37,10 @@ flowchart LR
   Workload Identity Federation, Secret Manager, Cloud SQL, and an external health check that opens an issue when
   the system is unhealthy.
 
+**Sample data:** `python manage.py seed_demo --org <slug>` fills an organisation with 7 documents and 20 tickets
+that the real agents handle (a mix of resolved, awaiting approval and escalated), so every dashboard screen has
+content. It is safe to re-run.
+
 ## Evaluation
 Same 20 labelled tickets, two configurations. Embeddings are the offline hash embedder in both, so retrieval
 numbers are identical; only the LLM changes.
@@ -63,7 +67,7 @@ Run it yourself: `python manage.py run_evals` (offline), or `python manage.py ru
 `GROQ_API_KEY` and `LLM_MODEL` set.
 
 ## Status and honest limits
-- 146 automated tests, 98% coverage, linted in CI.
+- 147 automated tests, 98% coverage, linted in CI.
 - The deployed instance uses the offline providers. The Groq client is verified against the live API (the run
   above, including 429 handling). The Anthropic and OpenAI-embedding clients are tested only against mocked HTTP.
 - The external schedule is a watchdog: GitHub's scheduler is best-effort, so the in-cluster Celery Beat sweeper

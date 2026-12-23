@@ -412,3 +412,24 @@ def test_browsers_are_sent_to_the_dashboard_and_api_clients_get_json(client):
     assert client.get("/", HTTP_ACCEPT="text/html,application/xhtml+xml").status_code == 302
     body = client.get("/").json()
     assert body["dashboard"] == "/app/" and body["name"] == "LoopDesk"
+
+
+# ---------- sample data ----------
+def test_seed_demo_fills_an_organisation_once_and_only_that_one():
+    from io import StringIO
+
+    from django.core.management import CommandError, call_command
+
+    org, other = OrganizationFactory(slug="demo-org"), OrganizationFactory()
+    out = StringIO()
+    call_command("seed_demo", org=org.slug, stdout=out)
+    assert KnowledgeDoc.objects.filter(org=org, status=KnowledgeDoc.Status.READY).count() == 7
+    statuses = set(Ticket.objects.filter(org=org).values_list("status", flat=True))
+    assert Ticket.objects.filter(org=org).count() == 20
+    assert {"resolved", "awaiting_approval", "escalated"} <= statuses  # a realistic mix for every screen
+    assert not statuses & {"new", "processing"}
+    assert Ticket.objects.filter(org=other).count() == 0
+    call_command("seed_demo", org=org.slug, stdout=out)  # second run adds nothing
+    assert Ticket.objects.filter(org=org).count() == 20 and "Added 0 tickets" in out.getvalue()
+    with pytest.raises(CommandError):
+        call_command("seed_demo", org="does-not-exist", stdout=out)
